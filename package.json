@@ -1,0 +1,65 @@
+{
+  "name": "pyrite-e2e",
+  "version": "0.1.0",
+  "description": "Mutation testing for Playwright suites: injects realistic bugs into the running app (API data, failures, dead buttons, removed validation) and reports which ones your green tests would let through. No access to the app source needed.",
+  "keywords": [
+    "playwright",
+    "mutation-testing",
+    "e2e",
+    "end-to-end-testing",
+    "test-quality",
+    "test-effectiveness",
+    "qa",
+    "test-automation",
+    "ai-generated-tests",
+    "claude-code",
+    "llm-testing",
+    "reverse-engineering"
+  ],
+  "license": "MIT",
+  "author": "Soufiane Abdelouahab (https://github.com/githubsouf)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/githubsouf/pyrite.git"
+  },
+  "homepage": "https://github.com/githubsouf/pyrite",
+  "bugs": "https://github.com/githubsouf/pyrite/issues",
+  "type": "module",
+  "bin": {
+    "pyrite": "dist/cli.js"
+  },
+  "exports": {
+    "./test": {
+      "types": "./dist/test.d.ts",
+      "default": "./dist/test.js"
+    },
+    "./reporter": "./dist/reporter.js",
+    "./register": "./dist/register.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE",
+    "plugin"
+  ],
+  "engines": {
+    "node": ">=22.15"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.56"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test test/unit.test.mjs",
+    "demo:weak": "npm run build && cd examples/shop && node ../../dist/cli.js run -- --project weak",
+    "demo:strong": "npm run build && cd examples/shop && node ../../dist/cli.js run --out .pyrite-strong -- --project strong",
+    "prepare": "npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.pyrite*/
+test-results/
+playwright-report/
+*.log
