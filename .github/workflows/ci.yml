@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # pyrite tests itself on the demo shop: a strong suite must catch every injected bug,
+  # and a weak suite (green, but hollow) must be exposed. A false kill or a false miss breaks CI.
+  self-test:
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: strong suite catches every bug
+        working-directory: examples/shop
+        run: node ../../dist/cli.js run --out .pyrite-strong --min-score 100 -- --project strong
+      - name: weak suite is exposed
+        working-directory: examples/shop
+        run: |
+          node ../../dist/cli.js run --out .pyrite-weak -- --project weak
+          node -e "const r=require('./.pyrite-weak/report.json'); console.log('weak score', r.score); if (r.score === null || r.score > 60) process.exit(1)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pyrite-reports
+          path: |
+            examples/shop/.pyrite-strong/*.md
+            examples/shop/.pyrite-weak/*.md
