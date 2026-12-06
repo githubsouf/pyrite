@@ -1,0 +1,16 @@
+{
+  "name": "pyrite",
+  "description": "Mutation testing for Playwright suites, with a QA agent team whose work is verified by the engine.",
+  "owner": {
+    "name": "Soufiane Abdelouahab",
+    "url": "https://github.com/githubsouf"
+  },
+  "plugins": [
+    {
+      "name": "pyrite",
+      "description": "Find the bugs your green Playwright tests would let through, add the assertions that catch them, and plan the journeys nobody tests yet.",
+      "category": "testing",
+      "source": "./plugin"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "pyrite",
+  "description": "A QA team for Playwright suites whose work is verified by mutation testing: find the bugs your green tests would let through, add the assertions that catch them, and plan the journeys nobody tests yet.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Soufiane Abdelouahab",
+    "url": "https://github.com/githubsouf"
+  },
+  "homepage": "https://github.com/githubsouf/pyrite",
+  "license": "MIT",
+  "keywords": ["playwright", "mutation-testing", "e2e", "qa", "test-quality"]
+}
