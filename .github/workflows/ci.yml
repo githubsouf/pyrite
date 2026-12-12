@@ -39,6 +39,8 @@ jobs:
         run: |
           node ../../dist/cli.js run --out .pyrite-weak -- --project weak
           node -e "const r=require('./.pyrite-weak/report.json'); console.log('weak score', r.score); if (r.score === null || r.score > 60) process.exit(1)"
+      - name: the whole auto pipeline runs on the demo shop (scripted model, real browser and runs)
+        run: node --test test/auto.e2e.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:

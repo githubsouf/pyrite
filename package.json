@@ -1,7 +1,7 @@
 {
   "name": "pyrite-e2e",
-  "version": "0.1.0",
-  "description": "Mutation testing for Playwright suites: injects realistic bugs into the running app (API data, failures, dead buttons, removed validation) and reports which ones your green tests would let through. No access to the app source needed.",
+  "version": "0.2.0",
+  "description": "Multi-agent E2E test automation for Playwright: reverse-engineers your running app as a black box, generates a suite, proves it catches injected bugs (mutation testing) and tests the code it never executed (V8 coverage, white box).",
   "keywords": [
     "playwright",
     "mutation-testing",
@@ -14,7 +14,13 @@
     "ai-generated-tests",
     "claude-code",
     "llm-testing",
-    "reverse-engineering"
+    "reverse-engineering",
+    "multi-agent",
+    "ai-agents",
+    "code-coverage",
+    "black-box-testing",
+    "white-box-testing",
+    "test-generation"
   ],
   "license": "MIT",
   "author": "Soufiane Abdelouahab (https://github.com/githubsouf)",
@@ -52,7 +58,8 @@
   },
   "scripts": {
     "build": "tsc -p .",
-    "test": "npm run build && node --test test/unit.test.mjs",
+    "test": "npm run build && node --test test/unit.test.mjs test/agents.test.mjs",
+    "test:e2e": "npm run build && node --test test/auto.e2e.mjs",
     "demo:weak": "npm run build && cd examples/shop && node ../../dist/cli.js run -- --project weak",
     "demo:strong": "npm run build && cd examples/shop && node ../../dist/cli.js run --out .pyrite-strong -- --project strong",
     "prepare": "npm run build"
@@ -61,5 +68,8 @@
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
   }
 }
