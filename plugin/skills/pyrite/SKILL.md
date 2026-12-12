@@ -1,16 +1,35 @@
 ---
 name: pyrite
-description: Measure how many realistic bugs a Playwright suite would actually catch, using pyrite mutation testing. Use when asked whether E2E tests are good enough, to review AI-generated Playwright tests, to find weak or hollow assertions, to gate a PR on test quality, or to map what an app's E2E suite really covers.
+description: Test a web app end to end with pyrite, black box and white box. Reverse-engineer the app from the running UI, generate a Playwright suite, measure how many realistic bugs it catches (mutation testing) and which code it never executes (coverage). Use when asked to test an app with no tests, whether E2E tests are good enough, to review AI-generated Playwright tests, to find weak assertions or untested code, or to gate a PR on test quality.
 argument-hint: "[optional: playwright args, e.g. --project chromium]"
 ---
 
-# pyrite: mutation testing for Playwright
+# pyrite: black-box and white-box E2E testing for Playwright
 
 pyrite records a green Playwright run, works out which API fields reach which elements on screen, then injects realistic bugs into the running app (never into its source) and reruns only the tests that saw each target. A bug the suite lets through is a **survivor**; each survivor comes with the exact assertion that would have caught it.
 
 Arguments from the user, if any: $ARGUMENTS
 
-## Run it
+## The whole pipeline, unattended
+
+```bash
+npx pyrite auto --url http://localhost:3000                              # explore -> author -> mutate -> cover
+npx pyrite auto --url http://localhost:3000 --server "npm start" --src .  # + backend coverage and source-aware tests
+npx pyrite auto --url ... --phases explore                               # only reverse-engineer the app
+```
+
+It runs four agents on the Claude API (credentials: `ant auth login`, or `ANTHROPIC_API_KEY`), capped by `--budget` (default $5). Output in `.pyrite-auto/`: `auto-report.md` (read first), `suite/` (the generated Playwright project), `app-map.md`, `journeys.json`, `mutation-report.md`, `coverage-run/coverage.md`. Explore a test environment, never production; destructive controls are refused unless `--allow-destructive`.
+
+## White box: what code did the suite never run?
+
+```bash
+npx pyrite coverage -- <playwright args>                                              # browser code (Chromium)
+npx pyrite coverage --server "npm start" --ready http://localhost:3000 --src . -- ...  # + Node backend
+```
+
+Writes `coverage.md` and `coverage.json`: per file, line and function coverage, the functions no test ever entered and the line ranges that never ran.
+
+## Mutation testing
 
 ```bash
 npx pyrite run -- <playwright test args>      # e.g. -- --project chromium --config e2e/playwright.config.ts
@@ -62,3 +81,5 @@ Score = caught / (caught + missed). Never present no-effect, not-applied or erro
 - `qa-lead` runs the loop end to end and reports the score before and after.
 - `assertion-engineer` kills survivors one by one, each proven with `--mutant`.
 - `journey-planner` turns `app-map.md` gaps into test plans (untested error paths, missing negative tests, whole user journeys).
+- `explorer` reverse-engineers the running app as a black box: journeys, locators, inferred business rules, what looks broken.
+- `coverage-hunter` is the white box: tests for the functions and branches the suite never executed, proven by a new coverage run.

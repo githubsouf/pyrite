@@ -1,6 +1,6 @@
 {
   "name": "pyrite",
-  "description": "Mutation testing for Playwright suites, with a QA agent team whose work is verified by the engine.",
+  "description": "Black-box and white-box E2E testing for Playwright: a multi-agent QA team whose work is verified by mutation testing and coverage.",
   "owner": {
     "name": "Soufiane Abdelouahab",
     "url": "https://github.com/githubsouf"
@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "pyrite",
-      "description": "Find the bugs your green Playwright tests would let through, add the assertions that catch them, and plan the journeys nobody tests yet.",
+      "description": "Reverse-engineer your app, generate a Playwright suite, prove it catches injected bugs, and test the code it never ran.",
       "category": "testing",
       "source": "./plugin"
     }
