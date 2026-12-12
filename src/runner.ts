@@ -18,7 +18,7 @@ import { RECORDING_VERSION } from "./model.js";
 import { generate } from "./operators.js";
 
 const DIST = fileURLToPath(new URL(".", import.meta.url));
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export interface RunOptions {
   cwd: string;
@@ -36,7 +36,7 @@ export interface RunOptions {
   log: (line: string) => void;
 }
 
-interface PwRun {
+export interface PwRun {
   results: TestResult[];
   exitCode: number | null;
   output: string;
@@ -51,7 +51,12 @@ function playwrightCli(cwd: string): string {
   }
 }
 
-function runPlaywright(o: RunOptions, args: string[], env: Record<string, string>, resultsFile: string): Promise<PwRun> {
+export function runPlaywright(
+  o: Pick<RunOptions, "cwd" | "outDir" | "playwrightArgs" | "zeroTouch" | "runTimeoutMs">,
+  args: string[],
+  env: Record<string, string>,
+  resultsFile: string,
+): Promise<PwRun> {
   const started = Date.now();
   const nodeOptions = [process.env.NODE_OPTIONS ?? "", o.zeroTouch ? `--import=${pathToFileURL(join(DIST, "register.js")).href}` : ""]
     .join(" ")

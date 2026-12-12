@@ -3,6 +3,7 @@
  *
  *   PYRITE_MODE unset    -> no-op; the suite runs exactly as without pyrite
  *   PYRITE_MODE=record   -> observe JSON exchanges, visible text, clicks and forms; write one file per test
+ *   PYRITE_MODE=coverage -> collect V8 JS coverage of every page (Chromium); write one file per test
  *   PYRITE_MODE=mutate   -> inject one mutant per test run and count how often it fired. The mutant is
  *                           PYRITE_MUTANT_ID (isolated mode) or, in batch mode, the entry of schedule.json
  *                           for this test at this `--repeat-each` index; unscheduled repetitions are skipped.
@@ -11,7 +12,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Route, TestInfo } from "@playwright/test";
 import { probeScript, recorderScript, saboteurScript } from "./inpage.js";
-import type { ClickObservation, Exchange, FormObservation, Mutant, TestRecording, TextObservation } from "./model.js";
+import { collectCoverage } from "./coverage.js";
+import type { ClickObservation, Exchange, FormObservation, Mutant, TestRecording, TestRef, TextObservation } from "./model.js";
 import { RECORDING_VERSION, testKey } from "./model.js";
 import { applyPatch } from "./patch.js";
 import { routeOf } from "./provenance.js";
@@ -71,6 +73,7 @@ export function scheduledMutant(testInfo: TestInfo): Mutant | null {
 export async function instrument(context: BrowserContext, testInfo: TestInfo): Promise<() => Promise<void>> {
   const mode = process.env.PYRITE_MODE;
   if (mode === "record") return record(context, testInfo);
+  if (mode === "coverage") return collectCoverage(context, testInfo.testId, join(outDir(), "coverage", "browser"));
   if (mode === "mutate") {
     const mutant = scheduledMutant(testInfo);
     if (mutant) return mutate(mutant, context, testInfo);
@@ -79,12 +82,32 @@ export async function instrument(context: BrowserContext, testInfo: TestInfo): P
 }
 
 async function record(context: BrowserContext, testInfo: TestInfo): Promise<() => Promise<void>> {
+  const finish = await startRecording(context, {
+    id: testInfo.testId,
+    file: testInfo.file,
+    line: testInfo.line,
+    title: testInfo.titlePath.slice(1).join(" > "),
+    project: testInfo.project.name,
+  });
+  return async () => {
+    const rec = await finish();
+    const dir = join(outDir(), "recordings");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${safeName(testInfo.testId)}-${testInfo.retry}.json`), JSON.stringify(rec));
+  };
+}
+
+/**
+ * Observe a browser context: JSON exchanges, visible text, clicks and forms. Used by record mode
+ * (one recording per test) and by the explorer agent (one recording per explored journey).
+ */
+export async function startRecording(context: BrowserContext, test: TestRef): Promise<() => Promise<TestRecording>> {
   const exchanges: Exchange[] = [];
   const texts: TextObservation[] = [];
   const clicks: ClickObservation[] = [];
   const forms: FormObservation[] = [];
   const pending: Promise<unknown>[] = [];
-  const testId = testInfo.testId;
+  const testId = test.id;
 
   await context.exposeBinding("__pyrite", (_source, kind: string, payload: any) => {
     if (kind === "texts") for (const t of payload as Omit<TextObservation, "testId">[]) texts.push({ testId, ...t });
@@ -142,23 +165,7 @@ async function record(context: BrowserContext, testInfo: TestInfo): Promise<() =
       for (const f of left?.forms ?? []) forms.push({ testId, ...f });
     }
     await Promise.allSettled(pending);
-    const rec: TestRecording = {
-      version: RECORDING_VERSION,
-      test: {
-        id: testId,
-        file: testInfo.file,
-        line: testInfo.line,
-        title: testInfo.titlePath.slice(1).join(" > "),
-        project: testInfo.project.name,
-      },
-      exchanges,
-      texts,
-      clicks,
-      forms,
-    };
-    const dir = join(outDir(), "recordings");
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `${safeName(testId)}-${testInfo.retry}.json`), JSON.stringify(rec));
+    return { version: RECORDING_VERSION, test, exchanges, texts, clicks, forms };
   };
 }
 
